@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Tafakkur International School — Smart Journal</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -49,20 +50,31 @@
 
     body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.2s, color 0.2s; }
 
-    /* THEME FLOAT BTN ON LOGIN */
+    .top-float-bar {
+      position: absolute; top: 14px; right: 14px; left: 14px; z-index: 5;
+      display: flex; justify-content: space-between; align-items: center;
+    }
     .theme-float {
-      position: absolute; top: 14px; right: 14px; z-index: 5;
       border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.16);
       color: #fff; border-radius: 12px; width: 40px; height: 40px;
       font-size: 18px; cursor: pointer; backdrop-filter: blur(8px);
     }
+    .lang-pill-top {
+      display: flex; background: rgba(255,255,255,0.16); backdrop-filter: blur(8px);
+      border-radius: 12px; padding: 3px; border: 1px solid rgba(255,255,255,0.28);
+    }
+    .lang-pill-btn {
+      border: none; background: transparent; color: rgba(255,255,255,0.85);
+      padding: 6px 10px; border-radius: 9px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .lang-pill-btn.active { background: #fff; color: #1e3a8a; }
 
     /* ================= LOGIN SCREEN ================= */
     .login-screen {
       min-height: 100vh;
       background: linear-gradient(155deg, #061224 0%, #0f2a52 52%, #1d4ed8 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 20px 16px; position: relative; overflow: hidden;
+      padding: 64px 16px 24px; position: relative; overflow: hidden;
     }
     .login-card {
       width: 100%; max-width: 390px;
@@ -74,7 +86,7 @@
     }
     .logo-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 18px; }
     .logo-img {
-      width: 90px; height: 90px; border-radius: 50%; object-fit: cover;
+      width: 88px; height: 88px; border-radius: 50%; object-fit: cover;
       border: 3px solid #d97706; background: #fff; margin-bottom: 10px;
       box-shadow: 0 10px 24px rgba(15, 42, 82, 0.28);
     }
@@ -103,7 +115,13 @@
       background: rgba(13, 148, 136, 0.1); color: #0f766e;
       font-size: 13px; font-weight: 800; cursor: pointer; margin-top: 10px;
     }
+    .ask-entry-btn {
+      width: 100%; border: 1.5px solid #d97706; border-radius: 14px; padding: 11px;
+      background: rgba(217, 119, 6, 0.1); color: #b45309;
+      font-size: 13px; font-weight: 800; cursor: pointer; margin-top: 8px;
+    }
     body.dark .parent-entry-btn { color: #2dd4bf; background: rgba(45, 212, 191, 0.12); border-color: #2dd4bf; }
+    body.dark .ask-entry-btn { color: #fbbf24; background: rgba(251, 191, 36, 0.12); border-color: #fbbf24; }
 
     .login-err {
       background: #fee2e2; color: #b91c1c; font-size: 12px; font-weight: 600;
@@ -147,7 +165,7 @@
     }
     .lang-btn {
       border: none; background: transparent; color: rgba(255,255,255,0.85);
-      padding: 5px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer;
+      padding: 5px 7px; border-radius: 7px; font-size: 10px; font-weight: 800; cursor: pointer;
     }
     .lang-btn.active { background: #fff; color: #1e3a8a; }
 
@@ -184,13 +202,14 @@
       background: transparent; color: var(--text);
     }
 
-    .toolbar { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .btn {
-      border: none; border-radius: 13px; padding: 11px 14px; font-size: 13px;
+      border: none; border-radius: 13px; padding: 10px 14px; font-size: 12px;
       font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; flex: 1; }
     .btn-accent { background: linear-gradient(135deg, #0d9488, #0f766e); color: #fff; }
+    .btn-warn { background: linear-gradient(135deg, #d97706, #b45309); color: #fff; }
     .btn-light { background: var(--surface-soft); color: var(--text); border: 1px solid var(--border); }
 
     .card {
@@ -199,11 +218,20 @@
     }
     .student-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 11px; }
     .student-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar-wrap { position: relative; flex-shrink: 0; }
     .avatar {
-      width: 38px; height: 38px; border-radius: 12px;
+      width: 44px; height: 44px; border-radius: 14px;
       background: linear-gradient(135deg, #dbeafe, #fef3c7); color: #1e3a8a;
       display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 13px; flex-shrink: 0;
+      font-weight: 800; font-size: 14px; overflow: hidden; object-fit: cover;
+      border: 1.5px solid var(--border);
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar-upload-btn {
+      position: absolute; bottom: -4px; right: -4px;
+      width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #fff;
+      background: #1d4ed8; color: #fff; font-size: 10px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; padding: 0;
     }
     .student-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .student-meta { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 1px; }
@@ -250,6 +278,26 @@
     }
     .score-pill.avg { background: rgba(37, 99, 235, 0.14); color: var(--primary-mid); }
 
+    /* Parent portal teacher/subject cards */
+    .p-step-title { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin: 12px 0 8px; letter-spacing: 0.4px; }
+    .p-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+    .p-chip {
+      border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 8px 13px; border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .p-chip.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    .p-teacher-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px;
+      background: var(--surface); border: 1.5px solid var(--border); margin-bottom: 8px; cursor: pointer;
+    }
+    .p-teacher-row.active { border-color: #1d4ed8; background: rgba(37, 99, 235, 0.08); }
+    .grade-badge {
+      display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 800;
+    }
+    .gb-high { background: var(--green-bg); color: var(--green-t); }
+    .gb-mid { background: var(--yellow-bg); color: var(--yellow-t); }
+    .gb-low { background: var(--red-bg); color: var(--red-t); }
+
     .rank-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--border); }
     .rank-row:last-child { border-bottom: none; }
     .rank-pos {
@@ -262,7 +310,7 @@
     .bar-bg { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 6px; }
     .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #1d4ed8); border-radius: 99px; }
 
-    .rule-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .rule-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 8px; }
     .rule-badge { padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; min-width: 44px; text-align: center; }
 
     .bottom-nav {
@@ -285,11 +333,11 @@
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
       z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px;
     }
-    .modal { background: var(--surface); color: var(--text); border-radius: 20px; padding: 20px; width: 100%; max-width: 360px; }
+    .modal { background: var(--surface); color: var(--text); border-radius: 20px; padding: 20px; width: 100%; max-width: 370px; max-height: 90vh; overflow-y: auto; }
     .modal h3 { margin: 0 0 14px; font-size: 17px; font-weight: 800; }
-    .modal input {
-      width: 100%; padding: 12px; border: 1px solid var(--border); background: var(--surface-soft);
-      color: var(--text); border-radius: 12px; margin-bottom: 10px; font-size: 14px; outline: none;
+    .modal input, .modal textarea, .modal select {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--border); background: var(--surface-soft);
+      color: var(--text); border-radius: 12px; margin-bottom: 10px; font-size: 14px; outline: none; font-family: inherit;
     }
     .toast {
       position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
@@ -297,44 +345,58 @@
       font-size: 12px; font-weight: 700; z-index: 60; opacity: 0; transition: opacity 0.25s; pointer-events: none;
     }
     .toast.show { opacity: 1; }
-    .empty-state { text-align: center; padding: 30px 16px; color: var(--muted); font-size: 13px; }
+    .empty-state { text-align: center; padding: 26px 16px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
 
+<input type="file" id="hiddenAvatarInput" accept="image/*" class="hidden" onchange="handleAvatarFileSelected(event)" />
+
 <!-- ==================== LOGIN SCREEN ==================== -->
 <div id="loginScreen" class="login-screen">
-  <button class="theme-float" onclick="toggleTheme()" id="themeBtnLogin" title="Kunduzgi/Kechki rejim">🌙</button>
+  <div class="top-float-bar">
+    <div class="lang-pill-top">
+      <button class="lang-pill-btn active" id="topUZ" onclick="setLang('uz')">UZ</button>
+      <button class="lang-pill-btn" id="topRU" onclick="setLang('ru')">RU</button>
+      <button class="lang-pill-btn" id="topEN" onclick="setLang('en')">EN</button>
+    </div>
+    <button class="theme-float" onclick="toggleTheme()" id="themeBtnLogin" title="Theme">🌙</button>
+  </div>
+
   <div class="login-card">
     <div class="logo-wrap">
       <img src="logo.jpg" alt="Tafakkur Logo" class="logo-img" />
       <div class="login-title">Tafakkur International School</div>
-      <div class="login-sub">O'qituvchilar va ota-onalar platformasi</div>
+      <div class="login-sub" id="lblLoginSub">O'qituvchilar va ota-onalar platformasi</div>
     </div>
 
     <div id="loginErr" class="login-err hidden"></div>
 
     <div class="login-field">
-      <label>Login (Ustozlar uchun)</label>
-      <input type="text" id="loginUser" class="login-input" placeholder="english1 / math1 / onatili1 / it" autocomplete="username" />
+      <label id="lblLoginUser">Login (Ustozlar uchun)</label>
+      <input type="text" id="loginUser" class="login-input" placeholder="admin / sardorbek / hayitboy..." autocomplete="username" />
     </div>
     <div class="login-field">
-      <label>Parol</label>
+      <label id="lblLoginPass">Parol</label>
       <input type="password" id="loginPass" class="login-input" placeholder="••••••••" autocomplete="current-password" />
     </div>
     <div class="login-field">
-      <label>Maxfiy kalit (Access Key)</label>
+      <label id="lblLoginKey">Maxfiy kalit (Access Key)</label>
       <input type="text" id="loginKey" class="login-input" placeholder="TIS-..." />
     </div>
-    <button class="login-btn" onclick="handleLogin()">Ustoz sifatida kirish →</button>
+    <button class="login-btn" onclick="handleLogin()" id="btnLoginSubmit">Ustoz sifatida kirish →</button>
 
-    <button class="parent-entry-btn" onclick="openParentPortal()">
+    <button class="parent-entry-btn" onclick="openParentPortal()" id="btnParentEntry">
       👨‍👩‍👧 Ota-onalar uchun (Login/parolsiz)
     </button>
 
+    <button class="ask-entry-btn" onclick="openAskModal()" id="btnAskEntry">
+      💬 Administratsiyaga savollar
+    </button>
+
     <a class="support-pill" href="https://t.me/TeacherSardorAi" target="_blank" rel="noopener">
-      <span>💬</span>
-      <span>Support / Yordam: @TeacherSardorAi</span>
+      <span>🛠</span>
+      <span>Support: @TeacherSardorAi</span>
     </a>
   </div>
 </div>
@@ -346,41 +408,47 @@
       <div class="brand">
         <img src="logo.jpg" alt="Logo" class="brand-logo-sm" />
         <div style="min-width:0">
-          <div class="title">Ota-onalar portali</div>
-          <div class="subtitle">Farzandingiz baholarini ko'ring</div>
+          <div class="title" id="lblParentTitle">Ota-onalar portali</div>
+          <div class="subtitle" id="lblParentSub">Fan → Ustoz → Sinf</div>
         </div>
       </div>
       <div class="top-actions">
+        <div class="lang-switch">
+          <button class="lang-btn active" id="pBtnUZ" onclick="setLang('uz')">UZ</button>
+          <button class="lang-btn" id="pBtnRU" onclick="setLang('ru')">RU</button>
+          <button class="lang-btn" id="pBtnEN" onclick="setLang('en')">EN</button>
+        </div>
         <button class="icon-btn" onclick="toggleTheme()" id="themeBtnParent">🌙</button>
         <button class="icon-btn logout-btn" onclick="closeParentPortal()" title="Orqaga">⎋</button>
-      </div>
-    </div>
-    <div class="controls" style="grid-template-columns: 1.2fr 0.8fr;">
-      <div class="ctrl-box">
-        <label>Fan / Ustoz</label>
-        <select id="pSubjectSelect" onchange="renderParentView()"></select>
-      </div>
-      <div class="ctrl-box">
-        <label>Sinf</label>
-        <select id="pClassSelect" onchange="renderParentView()"></select>
       </div>
     </div>
   </div>
 
   <div class="container" style="margin-top:-14px">
+    <div class="card">
+      <div class="p-step-title" id="lblStep1">1. Fanni tanlang</div>
+      <div class="p-chips" id="pSubjectGroups"></div>
+
+      <div class="p-step-title" id="lblStep2">2. O'qituvchini tanlang</div>
+      <div id="pTeachersList"></div>
+
+      <div class="p-step-title" id="lblStep3">3. Sinfni tanlang</div>
+      <div class="p-chips" id="pClassChips"></div>
+    </div>
+
     <div class="search-box">
       <span>🔍</span>
-      <input type="text" id="pSearchInput" placeholder="Farzandingiz ism-familiyasini yozing..." oninput="renderParentView()" />
+      <input type="text" id="pSearchInput" placeholder="Farzandingiz ism-familiyasini yozing..." oninput="renderParentStudents()" />
     </div>
     <div id="parentResults"></div>
-    <a class="support-pill" href="https://t.me/TeacherSardorAi" target="_blank" rel="noopener">
-      <span>💬</span>
-      <span>Savol bo'lsa: @TeacherSardorAi</span>
-    </a>
+
+    <button class="ask-entry-btn" onclick="openAskModal()" style="margin-top:6px">
+      💬 <span id="lblAskAdmin2">Administratsiyaga savollar</span>
+    </button>
   </div>
 </div>
 
-<!-- ==================== MAIN TEACHER APP ==================== -->
+<!-- ==================== MAIN TEACHER / ADMIN APP ==================== -->
 <div id="appRoot" class="hidden">
   <div class="hero">
     <div class="hero-top">
@@ -395,6 +463,7 @@
         <div class="lang-switch">
           <button class="lang-btn active" id="btnUZ" onclick="setLang('uz')">UZ</button>
           <button class="lang-btn" id="btnRU" onclick="setLang('ru')">RU</button>
+          <button class="lang-btn" id="btnEN" onclick="setLang('en')">EN</button>
         </div>
         <button class="icon-btn" onclick="toggleTheme()" id="themeBtnApp">🌙</button>
         <button class="icon-btn logout-btn" onclick="handleLogout()" title="Chiqish">⎋</button>
@@ -431,6 +500,7 @@
       </div>
       <div class="toolbar">
         <button class="btn btn-primary" onclick="openAddModal()" id="btnAddStudent">+ O'quvchi qo'shish</button>
+        <button class="btn btn-warn hidden" onclick="openAddSubjectModal()" id="btnManageSubjects">⚙️ Fanlar / Rasmlar</button>
         <button class="btn btn-accent" onclick="exportCSV()" id="btnExport">📥 Excel</button>
       </div>
       <div id="studentsList"></div>
@@ -469,6 +539,35 @@
   </div>
 </div>
 
+<!-- ADMIN: MANAGE SUBJECTS & TEACHER AVATARS MODAL -->
+<div class="modal-bg hidden" id="subjectModal" onclick="if(event.target===this) closeSubjectModal()">
+  <div class="modal">
+    <h3>Fanlar va ustozlar (Admin)</h3>
+    <input type="text" id="newSubjGroup" placeholder="Fan yo'nalishi (masalan: Fizika, Tarix)" />
+    <input type="text" id="newSubjTeacher" placeholder="Ustoz ismi (masalan: Ali Valiyev)" />
+    <input type="text" id="newSubjName" placeholder="To'liq nomi (masalan: Fizika ustoz - Ali)" />
+    <button class="btn btn-primary" style="width:100%;margin-bottom:14px" onclick="addSubjectAdmin()">+ Fan qo'shish</button>
+    <div id="adminSubjectsList"></div>
+    <button class="btn btn-light" style="width:100%;margin-top:10px" onclick="closeSubjectModal()">Yopish</button>
+  </div>
+</div>
+
+<!-- ASK ADMINISTRATION MODAL (NON-ANONYMOUS) -->
+<div class="modal-bg hidden" id="askModal" onclick="if(event.target===this) closeAskModal()">
+  <div class="modal">
+    <h3 id="lblAskModalTitle">Administratsiyaga savollar</h3>
+    <p style="font-size:12px;color:var(--muted);margin:-6px 0 12px" id="lblAskModalDesc">Xabaringiz anonim emas — maktab ma'muriyati guruhiga ismingiz bilan boradi.</p>
+    <input type="text" id="askName" placeholder="Ism va familiyangiz" />
+    <select id="askClass"></select>
+    <input type="text" id="askPhone" placeholder="Telefon / @username" />
+    <textarea id="askMessage" rows="3" placeholder="Savolingiz yoki taklifingizni yozing..."></textarea>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-light" style="flex:1" onclick="closeAskModal()">Bekor qilish</button>
+      <button class="btn btn-warn" style="flex:1" onclick="sendAskAdmin()" id="btnSendAsk">Yuborish →</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -477,55 +576,66 @@
     window.Telegram.WebApp.expand();
   }
 
-  // ===== BARCHA FANLAR VA 16 TA O'QITUVCHI + ADMIN =====
-  const ALL_SUBJECTS = [
-    'Sardorbek - IT ustoz',
-    'Ingliz tili ustoz - Hayitboy', 'Ingliz tili ustoz - Rahmonjon', 'Ingliz tili ustoz - MissKamola', 'Ingliz tili ustoz - Ra\'no', 'Ingliz tili ustoz - Iroda',
-    'Matematika ustoz - Jasurbek', 'Matematika ustoz - Akbar', 'Matematika ustoz - Mirzali', 'Matematika (4)', 'Matematika (5)',
-    'Ona tili ustoz - Aziza', 'Ona tili (2)', 'Ona tili (3)', 'Ona tili (4)', 'Ona tili (5)'
+  // ===== SUPABASE CONFIG =====
+  const SUPABASE_URL = 'https://dmyloamiycuzqbaxcuub.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_mIJeR5tssmTicNBF8mkiHw_uqVM0zBO';
+  const BOT_API_URL = 'https://tafakkur-anonim-bot.onrender.com/ask-admin';
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // ===== YASHIRILGAN (SHA-256) HISOBLAR =====
+  const ACCOUNTS_HASHED = [
+    { hash: '36ad825ca7ba260688edae1740e7aa64b3bc392672c22c2f3c8420542e75dbbf', role: 'admin', name: 'Admin (Barcha fanlar)', subjects: 'ALL' },
+    { hash: '63a24b9295a31e523bc40711f742284071baf5a89b6d878d78ad1f636266d4f8', role: 'teacher', name: 'IT ustozi', subjects: ['Sardorbek - IT ustoz'] },
+    { hash: '7444622c2f0128a32e9bf88f36fdc28be2236689181db3751c3bd7ecef121cbf', role: 'teacher', name: 'Ingliz tili ustozi (1)', subjects: ['Ingliz tili ustoz - Hayitboy'] },
+    { hash: 'd956a67063c972da0398420df15a4081ef4dacb9f0e2595df8cdc882f749a4bd', role: 'teacher', name: 'Ingliz tili ustozi (2)', subjects: ['Ingliz tili ustoz - Rahmonjon'] },
+    { hash: 'f2085e1fa1934cbcf1aa08fe2b56f56c9a8abc02aae9e4c53df487f10a1d0e9b', role: 'teacher', name: 'Ingliz tili ustozi (3)', subjects: ['Ingliz tili ustoz - MissKamola'] },
+    { hash: '90bf0e2343d3698f20a6f267f4a4c1e8c5ac884eb396fc6adbc140a3cf1c2657', role: 'teacher', name: 'Ingliz tili ustozi (4)', subjects: ["Ingliz tili ustoz - Ra'no"] },
+    { hash: 'f87781fa45c03b5cea673c9939dd85a8f1b80f696335d30888f1dac8add8c076', role: 'teacher', name: 'Ingliz tili ustozi (5)', subjects: ['Ingliz tili ustoz - Iroda'] },
+    { hash: '1c6db392700f767d97147c9ba5ccd423e9f5eac894974d1919aeae090a2eed00', role: 'teacher', name: 'Matematika ustozi (1)', subjects: ['Matematika ustoz - Jasurbek'] },
+    { hash: '8d1eabb58ad416be3152a2dba8d110e2bc3cb0af0b1514c28c566d3d2907ead4', role: 'teacher', name: 'Matematika ustozi (2)', subjects: ['Matematika ustoz - Akbar'] },
+    { hash: 'cb9327ce172f5df7a8baae111a42a73b93a33760519494508663c8e841a90647', role: 'teacher', name: 'Matematika ustozi (3)', subjects: ['Matematika ustoz - Mirzali'] },
+    { hash: '32a7bee2db4aa7e765a3485cc3b1eec75b9c45f83b8302adc80053cf3a8dc91c', role: 'teacher', name: 'Matematika ustozi (4)', subjects: ['Matematika (4)'] },
+    { hash: '57f44f47de004c023a840538086992f42b54c7bc2c452d50719d56f101873b80', role: 'teacher', name: 'Matematika ustozi (5)', subjects: ['Matematika (5)'] },
+    { hash: '6ab7d6dde4f12efd41d93b421422c103704542a3bc4fe4afe5bf52c0cdec1e40', role: 'teacher', name: 'Ona tili ustozi (1)', subjects: ['Ona tili ustoz - Aziza'] },
+    { hash: '3a2389405a7b2502ab69ba835b833b918099c4243c42985c4df60d5731f35508', role: 'teacher', name: 'Ona tili ustozi (2)', subjects: ['Ona tili (2)'] },
+    { hash: 'cae08cabaf80848c5451903f351574c163ec48bfaf6a954965c4874367f64bec', role: 'teacher', name: 'Ona tili ustozi (3)', subjects: ['Ona tili (3)'] },
+    { hash: 'bb92330674f4545cd9315c411e9369eb7e76b8f3244fb54f01f93c02bdf5b961', role: 'teacher', name: 'Ona tili ustozi (4)', subjects: ['Ona tili (4)'] },
+    { hash: 'b1fac73ec5c48ab72ad36bbb46b802a11018ba14cd18bf62f5f990fb7dce5a07', role: 'teacher', name: 'Ona tili ustozi (5)', subjects: ['Ona tili (5)'] }
   ];
 
-  const ACCOUNTS = [
-    { user: 'admin', pass: 'Sardor2026!', key: 'TIS-ADMIN', role: 'admin', name: 'Admin (Barcha fanlar)', subjects: ALL_SUBJECTS },
-    { user: 'sardorbek', pass: 'qwerty123', key: 'TIS-IT', role: 'teacher', name: 'IT ustozi', subjects: ['Sardorbek - IT ustoz'] },
-
-    { user: 'hayitboy', pass: 'eng1_2026', key: 'TIS-ENG1', role: 'teacher', name: 'Ingliz tili ustozi (1)', subjects: ['Ingliz tili ustoz - Hayitboy'] },
-    { user: 'rahmonjon', pass: 'eng2_2026', key: 'TIS-ENG2', role: 'teacher', name: 'Ingliz tili ustozi (2)', subjects: ['Ingliz tili ustoz - Rahmonjon'] },
-    { user: 'kamola', pass: 'eng3_2026', key: 'TIS-ENG3', role: 'teacher', name: 'Ingliz tili ustozi (3)', subjects: ['Ingliz tili ustoz - MissKamola'] },
-    { user: 'rano', pass: 'eng4_2026', key: 'TIS-ENG4', role: 'teacher', name: 'Ingliz tili ustozi (4)', subjects: ['Ingliz tili ustoz - Ra\'no'] },
-    { user: 'iroda', pass: 'eng5_2026', key: 'TIS-ENG5', role: 'teacher', name: 'Ingliz tili ustozi (5)', subjects: ['Ingliz tili ustoz - Iroda'] },
-
-    { user: 'jasurbek', pass: 'math1_2026', key: 'TIS-MATH1', role: 'teacher', name: 'Matematika ustozi (1)', subjects: ['Matematika ustoz - Jasurbek'] },
-    { user: 'akbar', pass: 'math2_2026', key: 'TIS-MATH2', role: 'teacher', name: 'Matematika ustozi (2)', subjects: ['Matematika ustoz - Akbar'] },
-    { user: 'mirzali', pass: 'math3_2026', key: 'TIS-MATH3', role: 'teacher', name: 'Matematika ustozi (3)', subjects: ['Matematika ustoz - Mirzali'] },
-    { user: 'math4', pass: 'math4_2026', key: 'TIS-MATH4', role: 'teacher', name: 'Matematika ustozi (4)', subjects: ['Matematika (4)'] },
-    { user: 'math5', pass: 'math5_2026', key: 'TIS-MATH5', role: 'teacher', name: 'Matematika ustozi (5)', subjects: ['Matematika (5)'] },
-
-    { user: 'aziza', pass: 'ona1_2026', key: 'TIS-ONA1', role: 'teacher', name: 'Ona tili ustozi (1)', subjects: ['Ona tili ustoz - Aziza'] },
-    { user: 'onatili2', pass: 'ona2_2026', key: 'TIS-ONA2', role: 'teacher', name: 'Ona tili ustozi (2)', subjects: ['Ona tili (2)'] },
-    { user: 'onatili3', pass: 'ona3_2026', key: 'TIS-ONA3', role: 'teacher', name: 'Ona tili ustozi (3)', subjects: ['Ona tili (3)'] },
-    { user: 'onatili4', pass: 'ona4_2026', key: 'TIS-ONA4', role: 'teacher', name: 'Ona tili ustozi (4)', subjects: ['Ona tili (4)'] },
-    { user: 'onatili5', pass: 'ona5_2026', key: 'TIS-ONA5', role: 'teacher', name: 'Ona tili ustozi (5)', subjects: ['Ona tili (5)'] }
-  ];
-
-  const CLASSES = ['4A','4B','4D','4E','5A','5B','6A','6B','7A','7B','8A','8B','9A','9B','10-11A'];
-  const STORAGE_KEY = 'tafakkur_lms_v3';
-  const SESSION_KEY = 'tafakkur_session_v3';
+  const CLASSES = ['1-A','1-B','2-A','2-B','2-D','3-A','3-B','4-A','4-B','4-D','4-E','5-A','5-B','6-A','6-B','7-A','7-B','8-A','8-B','9-A','9-B','10-A','11-A'];
+  const SESSION_KEY = 'tafakkur_session_v4';
   const THEME_KEY = 'tafakkur_theme';
+
+  let subjectsData = [];
+  let studentsCache = [];
+  let gradesCache = {};
+  let lang = 'uz';
+  let currentUser = null;
+  let avatarUploadTarget = null;
+  let pSelectedGroup = '';
+  let pSelectedSubject = '';
+  let pSelectedClass = '1-A';
 
   const I18N = {
     uz: {
+      loginSub: "O'qituvchilar va ota-onalar platformasi",
+      loginUser: "Login (Ustozlar uchun)", loginPass: "Parol", loginKey: "Maxfiy kalit (Access Key)",
+      loginBtn: "Ustoz sifatida kirish →", parentEntry: "👨‍👩‍👧 Ota-onalar uchun (Login/parolsiz)",
+      askEntry: "💬 Administratsiyaga savollar",
       subject: "Fan", class: "Sinf", date: "Sana",
       journal: "Jurnal", rating: "Reyting", rules: "Qoidalar",
       statCount: "O'quvchilar", statGraded: "Baholandi", statAvg: "O'rtacha %",
       search: "O'quvchi ismini qidirish...",
       addStudent: "+ O'quvchi qo'shish", export: "📥 Excel",
       att: "Davomat", cw: "Class", hw: "Home", bonus: "Bonus", exam: "Exam",
-      daily: "Daily", allAvg: "Umumiy",
+      daily: "Daily", allAvg: "Umumiy", lastGrades: "Oxirgi olgan baholari",
       modalTitle: "Yangi o'quvchi qo'shish", firstName: "Ism", lastName: "Familiya",
       cancel: "Bekor qilish", save: "Saqlash", saved: "Saqlandi ✓",
-      empty: "Bu sinfda hali o'quvchilar yo'q.",
-      confirmDel: "O'quvchini o'chirmoqchimisiz?",
+      empty: "Bu sinfda hali o'quvchilar yo'q.", confirmDel: "O'quvchini o'chirmoqchimisiz?",
+      parentTitle: "Ota-onalar portali", parentSub: "Fan → Ustoz → Sinf",
+      step1: "1. Fanni tanlang", step2: "2. O'qituvchini tanlang", step3: "3. Sinfni tanlang",
       rulesHtml: `
         <h3 style="margin:0 0 10px;font-size:16px">Davomat koeffitsiyentlari</h3>
         <div class="rule-item"><span>O'z vaqtida keldi (+10%)</span><span class="rule-badge" style="background:#dcfce7;color:#15803d">1</span></div>
@@ -535,17 +645,22 @@
         <div class="rule-item"><span>Ixtiyoriy foiz (+N% / -N%)</span><span class="rule-badge" style="background:#dbeafe;color:#1d4ed8">±N</span></div>`
     },
     ru: {
+      loginSub: "Платформа для учителей и родителей",
+      loginUser: "Логин (для учителей)", loginPass: "Пароль", loginKey: "Ключ доступа (Access Key)",
+      loginBtn: "Войти как учитель →", parentEntry: "👨‍👩‍👧 Для родителей (без пароля)",
+      askEntry: "💬 Вопросы администрации",
       subject: "Предмет", class: "Класс", date: "Дата",
       journal: "Журнал", rating: "Рейтинг", rules: "Правила",
       statCount: "Учеников", statGraded: "Оценено", statAvg: "Средний %",
       search: "Поиск ученика...",
       addStudent: "+ Добавить ученика", export: "📥 Excel",
       att: "Посещ.", cw: "Class", hw: "Home", bonus: "Бонус", exam: "Exam",
-      daily: "Daily", allAvg: "Общий",
+      daily: "Daily", allAvg: "Общий", lastGrades: "Последние оценки",
       modalTitle: "Добавить нового ученика", firstName: "Имя", lastName: "Фамилия",
       cancel: "Отмена", save: "Сохранить", saved: "Сохранено ✓",
-      empty: "В этом классе пока нет учеников.",
-      confirmDel: "Удалить ученика?",
+      empty: "В этом классе пока нет учеников.", confirmDel: "Удалить ученика?",
+      parentTitle: "Портал родителей", parentSub: "Предмет → Учитель → Класс",
+      step1: "1. Выберите предмет", step2: "2. Выберите учителя", step3: "3. Выберите класс",
       rulesHtml: `
         <h3 style="margin:0 0 10px;font-size:16px">Коэффициенты посещаемости</h3>
         <div class="rule-item"><span>Пришёл вовремя (+10%)</span><span class="rule-badge" style="background:#dcfce7;color:#15803d">1</span></div>
@@ -553,12 +668,38 @@
         <div class="rule-item"><span>Нарушение (-60%)</span><span class="rule-badge" style="background:#ffedd5;color:#c2410c">3</span></div>
         <div class="rule-item"><span>Не пришёл (0%)</span><span class="rule-badge" style="background:#fee2e2;color:#b91c1c">0</span></div>
         <div class="rule-item"><span>Произвольный % (+N% / -N%)</span><span class="rule-badge" style="background:#dbeafe;color:#1d4ed8">±N</span></div>`
+    },
+    en: {
+      loginSub: "Teachers & Parents Platform",
+      loginUser: "Login (Teachers)", loginPass: "Password", loginKey: "Access Key",
+      loginBtn: "Sign in as Teacher →", parentEntry: "👨‍👩‍👧 For Parents (No login)",
+      askEntry: "💬 Ask Administration",
+      subject: "Subject", class: "Class", date: "Date",
+      journal: "Journal", rating: "Ranking", rules: "Rules",
+      statCount: "Students", statGraded: "Graded", statAvg: "Average %",
+      search: "Search student...",
+      addStudent: "+ Add student", export: "📥 Excel",
+      att: "Attend.", cw: "Class", hw: "Home", bonus: "Bonus", exam: "Exam",
+      daily: "Daily", allAvg: "Total", lastGrades: "Last Grades",
+      modalTitle: "Add new student", firstName: "First name", lastName: "Last name",
+      cancel: "Cancel", save: "Save", saved: "Saved ✓",
+      empty: "No students in this class yet.", confirmDel: "Delete this student?",
+      parentTitle: "Parents Portal", parentSub: "Subject → Teacher → Class",
+      step1: "1. Choose subject", step2: "2. Choose teacher", step3: "3. Choose class",
+      rulesHtml: `
+        <h3 style="margin:0 0 10px;font-size:16px">Attendance Multipliers</h3>
+        <div class="rule-item"><span>On time (+10%)</span><span class="rule-badge" style="background:#dcfce7;color:#15803d">1</span></div>
+        <div class="rule-item"><span>Late / excused (-10%)</span><span class="rule-badge" style="background:#fef9c3;color:#a16207">2</span></div>
+        <div class="rule-item"><span>Major violation (-60%)</span><span class="rule-badge" style="background:#ffedd5;color:#c2410c">3</span></div>
+        <div class="rule-item"><span>Absent (0%)</span><span class="rule-badge" style="background:#fee2e2;color:#b91c1c">0</span></div>
+        <div class="rule-item"><span>Custom % (+N% / -N%)</span><span class="rule-badge" style="background:#dbeafe;color:#1d4ed8">±N</span></div>`
     }
   };
 
-  let lang = 'uz';
-  let currentUser = null;
-  let db = loadDB();
+  async function sha256(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
 
   function applyTheme(mode) {
     document.body.classList.toggle('dark', mode === 'dark');
@@ -575,31 +716,60 @@
   }
   applyTheme(localStorage.getItem(THEME_KEY) || 'light');
 
-  function loadDB() {
-    try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
-    return {};
-  }
-  function saveDB() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
-  function getStudentsRef(subj, cls) {
-    if (!db[subj]) db[subj] = {};
-    if (!db[subj][cls]) db[subj][cls] = [];
-    return db[subj][cls];
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 1800);
   }
 
-  function handleLogin() {
+  function getInitials(fn, ln) {
+    return (((fn || '')[0] || '') + ((ln || '')[0] || '')).toUpperCase() || 'U';
+  }
+
+  function renderAvatarHtml(url, fn, ln, uploadType, id) {
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    const inner = url ? `<img src="${url}" alt="avatar" />` : getInitials(fn, ln);
+    const btn = (isAdmin && uploadType) ? `<button class="avatar-upload-btn" onclick="triggerAvatarUpload('${uploadType}', '${id}', event)" title="Rasm yuklash">📷</button>` : '';
+    return `<div class="avatar-wrap"><div class="avatar">${inner}</div>${btn}</div>`;
+  }
+
+  // ===== SUPABASE DATA LOADERS =====
+  async function loadSubjects() {
+    const { data, error } = await sb.from('subjects').select('*').order('id');
+    if (!error && data) {
+      subjectsData = data;
+    }
+  }
+
+  async function loadClassAndGrades(cls, subj) {
+    const { data: sts } = await sb.from('students').select('*').eq('class_name', cls).order('last_name');
+    studentsCache = sts || [];
+    const ids = studentsCache.map(s => s.id);
+    gradesCache = {};
+    if (ids.length && subj) {
+      const { data: grs } = await sb.from('grades').select('*').eq('subject_name', subj).in('student_id', ids);
+      (grs || []).forEach(g => {
+        gradesCache[g.student_id] = { exam: g.exam || '', records: g.records || {} };
+      });
+    }
+  }
+
+  // ===== LOGIN (SHA-256) =====
+  async function handleLogin() {
     const u = document.getElementById('loginUser').value.trim().toLowerCase();
     const p = document.getElementById('loginPass').value.trim();
     const k = document.getElementById('loginKey').value.trim().toUpperCase();
     const err = document.getElementById('loginErr');
-    const acc = ACCOUNTS.find(a => a.user === u && a.pass === p && a.key === k);
+    const digest = await sha256(`${u}|${p}|${k}`);
+    const acc = ACCOUNTS_HASHED.find(a => a.hash === digest);
     if (!acc) {
       err.textContent = "Login, parol yoki maxfiy kalit noto'g'ri!";
       err.classList.remove('hidden'); return;
     }
     err.classList.add('hidden');
     currentUser = acc;
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ user: acc.user }));
-    initAppForUser();
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ hash: acc.hash }));
+    await initAppForUser();
   }
 
   function handleLogout() {
@@ -611,12 +781,16 @@
     document.getElementById('loginKey').value = '';
   }
 
-  function initAppForUser() {
+  async function initAppForUser() {
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('parentRoot').classList.add('hidden');
     document.getElementById('appRoot').classList.remove('hidden');
     document.getElementById('userBadge').textContent = currentUser.name;
-    document.getElementById('subjectSelect').innerHTML = currentUser.subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+    document.getElementById('btnManageSubjects').classList.toggle('hidden', currentUser.role !== 'admin');
+
+    await loadSubjects();
+    populateTeacherSubjects();
+
     if (!document.getElementById('classSelect').options.length) {
       document.getElementById('classSelect').innerHTML = CLASSES.map(c => `<option value="${c}">${c}</option>`).join('');
     }
@@ -624,68 +798,227 @@
     setLang(lang);
   }
 
-  // ===== OTA-ONALAR PORTALI (LOGIN/PAROLSIZ) =====
-  function openParentPortal() {
+  function populateTeacherSubjects() {
+    const list = currentUser.subjects === 'ALL'
+      ? subjectsData.map(s => s.name)
+      : currentUser.subjects;
+    document.getElementById('subjectSelect').innerHTML = list.map(s => `<option value="${s}">${s}</option>`).join('');
+  }
+
+  // ===== PARENT PORTAL: SUBJECT -> TEACHER -> CLASS =====
+  async function openParentPortal() {
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('parentRoot').classList.remove('hidden');
-    const ps = document.getElementById('pSubjectSelect');
-    const pc = document.getElementById('pClassSelect');
-    if (!ps.options.length) ps.innerHTML = ALL_SUBJECTS.map(s => `<option value="${s}">${s}</option>`).join('');
-    if (!pc.options.length) pc.innerHTML = CLASSES.map(c => `<option value="${c}">${c}</option>`).join('');
-    renderParentView();
+    await loadSubjects();
+    const groups = [...new Set(subjectsData.map(s => s.subject_group))];
+    if (!pSelectedGroup || !groups.includes(pSelectedGroup)) pSelectedGroup = groups[0] || '';
+    renderParentSelectors();
   }
+
   function closeParentPortal() {
     document.getElementById('parentRoot').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
   }
-  function renderParentView() {
-    const subj = document.getElementById('pSubjectSelect').value;
-    const cls = document.getElementById('pClassSelect').value;
+
+  function renderParentSelectors() {
+    const groups = [...new Set(subjectsData.map(s => s.subject_group))];
+    document.getElementById('pSubjectGroups').innerHTML = groups.map(g =>
+      `<button class="p-chip ${g===pSelectedGroup?'active':''}" onclick="selectParentGroup('${g.replace(/'/g, "\\'")}')">${g}</button>`
+    ).join('');
+
+    const teachers = subjectsData.filter(s => s.subject_group === pSelectedGroup);
+    if (!teachers.some(t => t.name === pSelectedSubject)) {
+      pSelectedSubject = teachers[0] ? teachers[0].name : '';
+    }
+    document.getElementById('pTeachersList').innerHTML = teachers.map(t => `
+      <div class="p-teacher-row ${t.name===pSelectedSubject?'active':''}" onclick="selectParentTeacher('${t.name.replace(/'/g, "\\'")}')">
+        ${renderAvatarHtml(t.avatar_url, t.teacher_name, '', null, null)}
+        <div>
+          <div style="font-weight:700;font-size:14px">${t.teacher_name}</div>
+          <div style="font-size:11px;color:var(--muted)">${t.name}</div>
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('pClassChips').innerHTML = CLASSES.map(c =>
+      `<button class="p-chip ${c===pSelectedClass?'active':''}" onclick="selectParentClass('${c}')">${c}</button>`
+    ).join('');
+
+    loadAndRenderParentStudents();
+  }
+
+  function selectParentGroup(g) { pSelectedGroup = g; renderParentSelectors(); }
+  function selectParentTeacher(name) { pSelectedSubject = name; renderParentSelectors(); }
+  function selectParentClass(c) { pSelectedClass = c; renderParentSelectors(); }
+
+  async function loadAndRenderParentStudents() {
+    await loadClassAndGrades(pSelectedClass, pSelectedSubject);
+    renderParentStudents();
+  }
+
+  function renderParentStudents() {
+    const t = I18N[lang];
     const q = (document.getElementById('pSearchInput').value || '').trim().toLowerCase();
-    const list = getStudentsRef(subj, cls);
-    const filtered = q ? list.filter(s => (`${s.firstName} ${s.lastName}`).toLowerCase().includes(q)) : list;
+    const filtered = q ? studentsCache.filter(s => (`${s.first_name} ${s.last_name}`).toLowerCase().includes(q)) : studentsCache;
     const box = document.getElementById('parentResults');
     if (!filtered.length) {
-      box.innerHTML = `<div class="card empty-state">Hozircha bu fan va sinfda ma'lumot topilmadi.</div>`;
+      box.innerHTML = `<div class="card empty-state">${t.empty}</div>`;
       return;
     }
     box.innerHTML = filtered.map(st => {
-      const avg = calcAllAvg(st);
-      const dates = Object.keys(st.records || {}).sort().reverse().slice(0, 7);
+      const g = gradesCache[st.id] || { exam: '', records: {} };
+      const avg = calcAllAvg(g);
+      const dates = Object.keys(g.records || {}).sort().reverse().slice(0, 5);
       const rows = dates.length
         ? dates.map(d => {
-            const r = st.records[d];
+            const r = g.records[d];
             const dl = calcDaily(r);
-            return `<div class="rule-item"><span>${d} (CW: ${r.cw || '—'}, HW: ${r.hw || '—'}, B: ${r.bonus || 0})</span><b>${dl !== null ? dl + '%' : '—'}</b></div>`;
+            const clsBadge = dl === null ? '' : (dl >= 80 ? 'gb-high' : (dl >= 60 ? 'gb-mid' : 'gb-low'));
+            return `<div class="rule-item"><span>${d} (CW: ${r.cw || '—'}, HW: ${r.hw || '—'}, B: ${r.bonus || 0})</span><span class="grade-badge ${clsBadge}">${dl !== null ? dl + '%' : '—'}</span></div>`;
           }).join('')
         : `<div style="font-size:12px;color:var(--muted);padding:6px 0">Hali kunlik baholar kiritilmagan.</div>`;
       return `
         <div class="card">
           <div class="student-head">
             <div class="student-info">
-              <div class="avatar">${getInitials(st.firstName, st.lastName)}</div>
+              ${renderAvatarHtml(st.avatar_url, st.first_name, st.last_name, null, null)}
               <div>
-                <div class="student-name">${st.firstName} ${st.lastName}</div>
-                <div class="student-meta">${subj} · ${cls}</div>
+                <div class="student-name">${st.first_name} ${st.last_name}</div>
+                <div class="student-meta">${pSelectedSubject} · ${pSelectedClass}</div>
               </div>
             </div>
             <div class="score-pill avg" style="flex:0 0 auto;padding:6px 12px">${avg !== null ? avg + '%' : '—'}</div>
           </div>
+          <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px">${t.lastGrades}</div>
           ${rows}
           <div class="card-footer">
-            <div class="score-pill">Exam: <b>${st.exam || '—'}</b></div>
-            <div class="score-pill avg">Umumiy: <b>${avg !== null ? avg + '%' : '—'}</b></div>
+            <div class="score-pill">Exam: <b>${g.exam || '—'}</b></div>
+            <div class="score-pill avg">${t.allAvg}: <b>${avg !== null ? avg + '%' : '—'}</b></div>
           </div>
         </div>`;
     }).join('');
   }
 
-  function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg; el.classList.add('show');
-    setTimeout(() => el.classList.remove('show'), 1400);
+  // ===== AVATAR UPLOAD (ADMIN ONLY -> SUPABASE STORAGE) =====
+  function triggerAvatarUpload(type, id, ev) {
+    ev.stopPropagation();
+    avatarUploadTarget = { type, id };
+    document.getElementById('hiddenAvatarInput').value = '';
+    document.getElementById('hiddenAvatarInput').click();
   }
-  function getInitials(fn, ln) { return (((fn || '')[0] || '') + ((ln || '')[0] || '')).toUpperCase() || 'U'; }
+
+  async function handleAvatarFileSelected(ev) {
+    const file = ev.target.files[0];
+    if (!file || !avatarUploadTarget) return;
+    showToast("Rasm yuklanmoqda...");
+    const ext = file.name.split('.').pop() || 'jpg';
+    const path = `${avatarUploadTarget.type}_${avatarUploadTarget.id}_${Date.now()}.${ext}`;
+    const { error: upErr } = await sb.storage.from('avatars').upload(path, file, { upsert: true });
+    if (upErr) {
+      showToast("Xatolik: " + upErr.message);
+      return;
+    }
+    const { data: urlData } = sb.storage.from('avatars').getPublicUrl(path);
+    const publicUrl = urlData.publicUrl;
+
+    if (avatarUploadTarget.type === 'student') {
+      await sb.from('students').update({ avatar_url: publicUrl }).eq('id', Number(avatarUploadTarget.id));
+      await renderAll();
+    } else if (avatarUploadTarget.type === 'subject') {
+      await sb.from('subjects').update({ avatar_url: publicUrl }).eq('id', Number(avatarUploadTarget.id));
+      await loadSubjects();
+      renderAdminSubjectsList();
+    }
+    showToast("Rasm saqlandi ✓");
+  }
+
+  // ===== ADMIN SUBJECT MANAGEMENT =====
+  function openSubjectModal() { openAddSubjectModal(); }
+  function openAddSubjectModal() {
+    document.getElementById('newSubjGroup').value = '';
+    document.getElementById('newSubjTeacher').value = '';
+    document.getElementById('newSubjName').value = '';
+    renderAdminSubjectsList();
+    document.getElementById('subjectModal').classList.remove('hidden');
+  }
+  function closeSubjectModal() { document.getElementById('subjectModal').classList.add('hidden'); }
+
+  function renderAdminSubjectsList() {
+    document.getElementById('adminSubjectsList').innerHTML = subjectsData.map(s => `
+      <div class="rule-item">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          ${renderAvatarHtml(s.avatar_url, s.teacher_name, '', 'subject', s.id)}
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:13px">${s.name}</div>
+            <div style="font-size:11px;color:var(--muted)">${s.subject_group}</div>
+          </div>
+        </div>
+        <button class="icon-del" onclick="deleteSubjectAdmin(${s.id})">✕</button>
+      </div>
+    `).join('');
+  }
+
+  async function addSubjectAdmin() {
+    const grp = document.getElementById('newSubjGroup').value.trim();
+    const tch = document.getElementById('newSubjTeacher').value.trim();
+    const nm = document.getElementById('newSubjName').value.trim() || `${grp} ustoz - ${tch}`;
+    if (!grp || !tch) return;
+    const { error } = await sb.from('subjects').insert({ subject_group: grp, teacher_name: tch, name: nm });
+    if (error) { showToast("Xatolik: " + error.message); return; }
+    await loadSubjects();
+    populateTeacherSubjects();
+    renderAdminSubjectsList();
+    showToast("Fan qo'shildi ✓");
+  }
+
+  async function deleteSubjectAdmin(id) {
+    if (!confirm("Bu fanni o'chirmoqchimisiz?")) return;
+    await sb.from('subjects').delete().eq('id', id);
+    await loadSubjects();
+    populateTeacherSubjects();
+    renderAdminSubjectsList();
+  }
+
+  // ===== ASK ADMINISTRATION (BOT -> SUPERGROUP) =====
+  function openAskModal() {
+    const sel = document.getElementById('askClass');
+    if (!sel.options.length) sel.innerHTML = CLASSES.map(c => `<option value="${c}">${c}</option>`).join('');
+    document.getElementById('askMessage').value = '';
+    document.getElementById('askModal').classList.remove('hidden');
+  }
+  function closeAskModal() { document.getElementById('askModal').classList.add('hidden'); }
+
+  async function sendAskAdmin() {
+    const name = document.getElementById('askName').value.trim();
+    const studentClass = document.getElementById('askClass').value;
+    const phone = document.getElementById('askPhone').value.trim();
+    const message = document.getElementById('askMessage').value.trim();
+    if (!name || !message) {
+      showToast("Ism va savolni kiriting!");
+      return;
+    }
+    const btn = document.getElementById('btnSendAsk');
+    btn.disabled = true; btn.textContent = "Yuborilmoqda...";
+    try {
+      const res = await fetch(BOT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, studentClass, phone, message })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        closeAskModal();
+        showToast("Xabaringiz yuborildi ✓");
+      } else {
+        showToast("Xatolik: " + (data.error || ''));
+      }
+    } catch (e) {
+      showToast("Server bilan bog'lanib bo'lmadi");
+    }
+    btn.disabled = false; btn.textContent = "Yuborish →";
+  }
+
+  // ===== GRADES & CALCULATIONS =====
   function getMultiplier(attVal) {
     if (attVal === '' || attVal === null || attVal === undefined) return 1;
     const n = Number(attVal);
@@ -701,73 +1034,41 @@
     const base = (cw !== null && hw !== null) ? (cw + hw) / 2 : (cw !== null ? cw : hw);
     return +(base * getMultiplier(rec.att) + (Number(rec.bonus) || 0)).toFixed(1);
   }
-  function calcAllAvg(st) {
+  function calcAllAvg(g) {
     const dailies = [];
-    Object.values(st.records || {}).forEach(r => { const d = calcDaily(r); if (d !== null) dailies.push(d); });
+    Object.values((g && g.records) || {}).forEach(r => { const d = calcDaily(r); if (d !== null) dailies.push(d); });
     const parts = [];
     if (dailies.length) parts.push(dailies.reduce((a,b) => a+b, 0) / dailies.length);
-    if (st.exam !== '' && st.exam != null && !isNaN(Number(st.exam))) parts.push(Number(st.exam));
+    if (g && g.exam !== '' && g.exam != null && !isNaN(Number(g.exam))) parts.push(Number(g.exam));
     return parts.length ? +(parts.reduce((a,b) => a+b, 0) / parts.length).toFixed(1) : null;
   }
 
-  function setLang(l) {
-    lang = l;
-    document.getElementById('btnUZ').classList.toggle('active', l === 'uz');
-    document.getElementById('btnRU').classList.toggle('active', l === 'ru');
-    const t = I18N[l];
-    document.getElementById('lblSubject').textContent = t.subject;
-    document.getElementById('lblClass').textContent = t.class;
-    document.getElementById('lblDate').textContent = t.date;
-    document.getElementById('navJournal').textContent = t.journal;
-    document.getElementById('navRating').textContent = t.rating;
-    document.getElementById('navRules').textContent = t.rules;
-    document.getElementById('lblStatCount').textContent = t.statCount;
-    document.getElementById('lblStatGraded').textContent = t.statGraded;
-    document.getElementById('lblStatAvg').textContent = t.statAvg;
-    document.getElementById('searchInput').placeholder = t.search;
-    document.getElementById('btnAddStudent').textContent = t.addStudent;
-    document.getElementById('btnExport').textContent = t.export;
-    document.getElementById('modalTitle').textContent = t.modalTitle;
-    document.getElementById('newFirstName').placeholder = t.firstName;
-    document.getElementById('newLastName').placeholder = t.lastName;
-    document.getElementById('btnCancel').textContent = t.cancel;
-    document.getElementById('btnSave').textContent = t.save;
-    document.getElementById('rulesContent').innerHTML = t.rulesHtml;
-    renderAll();
-  }
-
-  function switchTab(tab) {
-    document.getElementById('tabJournal').classList.toggle('active', tab === 'journal');
-    document.getElementById('tabRating').classList.toggle('active', tab === 'rating');
-    document.getElementById('tabRules').classList.toggle('active', tab === 'rules');
-    document.getElementById('viewJournal').classList.toggle('hidden', tab !== 'journal');
-    document.getElementById('viewRating').classList.toggle('hidden', tab !== 'rating');
-    document.getElementById('viewRules').classList.toggle('hidden', tab !== 'rules');
-    renderAll();
-  }
-
-  function updateField(id, field, value) {
+  async function updateField(studentId, field, value) {
     const subj = document.getElementById('subjectSelect').value;
-    const cls = document.getElementById('classSelect').value;
     const date = document.getElementById('dateInput').value;
-    const st = getStudentsRef(subj, cls).find(s => s.id === id);
-    if (!st) return;
-    if (field === 'exam') st.exam = value;
+    if (!gradesCache[studentId]) gradesCache[studentId] = { exam: '', records: {} };
+    const g = gradesCache[studentId];
+
+    if (field === 'exam') g.exam = value;
     else {
-      if (!st.records) st.records = {};
-      if (!st.records[date]) st.records[date] = { att: '', cw: '', hw: '', bonus: '' };
-      if (field === 'att' && String(st.records[date].att) === String(value)) st.records[date].att = '';
-      else st.records[date][field] = value;
+      if (!g.records[date]) g.records[date] = { att: '', cw: '', hw: '', bonus: '' };
+      if (field === 'att' && String(g.records[date].att) === String(value)) g.records[date].att = '';
+      else g.records[date][field] = value;
     }
-    saveDB(); renderAll();
+    renderJournalUI();
+    await sb.from('grades').upsert({
+      student_id: studentId,
+      subject_name: subj,
+      exam: g.exam,
+      records: g.records,
+      updated_at: new Date().toISOString()
+    });
   }
 
-  function deleteStudent(id) {
+  async function deleteStudent(id) {
     if (!confirm(I18N[lang].confirmDel)) return;
-    const subj = document.getElementById('subjectSelect').value;
-    const cls = document.getElementById('classSelect').value;
-    db[subj][cls] = getStudentsRef(subj, cls).filter(s => s.id !== id);
-    saveDB(); renderAll();
+    await sb.from('students').delete().eq('id', id);
+    await renderAll();
   }
 
   function openAddModal() {
@@ -776,48 +1077,56 @@
     document.getElementById('addModal').classList.remove('hidden');
   }
   function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); }
-  function addStudent() {
+  async function addStudent() {
     const fn = document.getElementById('newFirstName').value.trim();
     const ln = document.getElementById('newLastName').value.trim();
     if (!fn && !ln) return;
-    getStudentsRef(document.getElementById('subjectSelect').value, document.getElementById('classSelect').value)
-      .push({ id: Date.now(), firstName: fn, lastName: ln, exam: '', records: {} });
-    saveDB(); closeAddModal(); showToast(I18N[lang].saved); renderAll();
+    const cls = document.getElementById('classSelect').value;
+    await sb.from('students').insert({ id: Date.now(), first_name: fn, last_name: ln, class_name: cls });
+    closeAddModal(); showToast(I18N[lang].saved); await renderAll();
   }
 
-  function renderAll() {
+  async function renderAll() {
     if (!currentUser) return;
+    const subj = document.getElementById('subjectSelect').value;
+    const cls = document.getElementById('classSelect').value;
+    await loadClassAndGrades(cls, subj);
+    renderJournalUI();
+  }
+
+  function renderJournalUI() {
     const t = I18N[lang];
     const subj = document.getElementById('subjectSelect').value;
     const cls = document.getElementById('classSelect').value;
     const date = document.getElementById('dateInput').value;
     const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-    const allStudents = getStudentsRef(subj, cls);
-    const students = q ? allStudents.filter(s => (`${s.firstName} ${s.lastName}`).toLowerCase().includes(q)) : allStudents;
+    const students = q ? studentsCache.filter(s => (`${s.first_name} ${s.last_name}`).toLowerCase().includes(q)) : studentsCache;
 
     let gradedToday = 0; const avgs = [];
-    allStudents.forEach(s => {
-      if (calcDaily((s.records || {})[date]) !== null) gradedToday++;
-      const a = calcAllAvg(s); if (a !== null) avgs.push(a);
+    studentsCache.forEach(s => {
+      const g = gradesCache[s.id] || { exam: '', records: {} };
+      if (calcDaily(g.records[date]) !== null) gradedToday++;
+      const a = calcAllAvg(g); if (a !== null) avgs.push(a);
     });
-    document.getElementById('statCount').textContent = allStudents.length;
+    document.getElementById('statCount').textContent = studentsCache.length;
     document.getElementById('statGraded').textContent = gradedToday;
     document.getElementById('statAvg').textContent = avgs.length ? (avgs.reduce((x,y) => x+y, 0) / avgs.length).toFixed(1) + '%' : '—';
 
     const listEl = document.getElementById('studentsList');
     if (!students.length) listEl.innerHTML = `<div class="card empty-state">${t.empty}</div>`;
     else listEl.innerHTML = students.map((st, idx) => {
-      const rec = (st.records && st.records[date]) ? st.records[date] : { att:'', cw:'', hw:'', bonus:'' };
-      const daily = calcDaily(rec); const avg = calcAllAvg(st);
+      const g = gradesCache[st.id] || { exam: '', records: {} };
+      const rec = (g.records && g.records[date]) ? g.records[date] : { att:'', cw:'', hw:'', bonus:'' };
+      const daily = calcDaily(rec); const avg = calcAllAvg(g);
       const attStr = rec.att === '' || rec.att == null ? '' : String(rec.att);
       const customVal = (!['1','2','3','0'].includes(attStr) && attStr !== '') ? attStr : '';
       return `
         <div class="card">
           <div class="student-head">
             <div class="student-info">
-              <div class="avatar">${getInitials(st.firstName, st.lastName)}</div>
+              ${renderAvatarHtml(st.avatar_url, st.first_name, st.last_name, 'student', st.id)}
               <div style="min-width:0">
-                <div class="student-name">${idx + 1}. ${st.firstName} ${st.lastName}</div>
+                <div class="student-name">${idx + 1}. ${st.first_name} ${st.last_name}</div>
                 <div class="student-meta">${subj} · ${cls}</div>
               </div>
             </div>
@@ -837,7 +1146,7 @@
             <div class="field"><label>${t.cw}</label><input type="number" value="${rec.cw ?? ''}" placeholder="—" onchange="updateField(${st.id},'cw',this.value)" /></div>
             <div class="field"><label>${t.hw}</label><input type="number" value="${rec.hw ?? ''}" placeholder="—" onchange="updateField(${st.id},'hw',this.value)" /></div>
             <div class="field"><label>${t.bonus}</label><input type="number" value="${rec.bonus ?? ''}" placeholder="0" onchange="updateField(${st.id},'bonus',this.value)" /></div>
-            <div class="field"><label>${t.exam}</label><input type="number" value="${st.exam ?? ''}" placeholder="—" onchange="updateField(${st.id},'exam',this.value)" /></div>
+            <div class="field"><label>${t.exam}</label><input type="number" value="${g.exam ?? ''}" placeholder="—" onchange="updateField(${st.id},'exam',this.value)" /></div>
           </div>
           <div class="card-footer">
             <div class="score-pill">${t.daily}: <b>${daily !== null ? daily + '%' : '—'}</b></div>
@@ -846,14 +1155,14 @@
         </div>`;
     }).join('');
 
-    const rated = allStudents.map(s => ({ ...s, avg: calcAllAvg(s) })).sort((a,b) => (b.avg ?? -1) - (a.avg ?? -1));
+    const rated = studentsCache.map(s => ({ ...s, avg: calcAllAvg(gradesCache[s.id]) })).sort((a,b) => (b.avg ?? -1) - (a.avg ?? -1));
     document.getElementById('ratingList').innerHTML = rated.length
       ? rated.map((s, i) => `
           <div class="rank-row">
             <div class="rank-pos ${i===0?'pos-1':i===1?'pos-2':i===2?'pos-3':''}">${i + 1}</div>
             <div style="flex:1;min-width:0">
               <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px">
-                <span>${s.firstName} ${s.lastName}</span>
+                <span>${s.first_name} ${s.last_name}</span>
                 <span style="color:var(--primary-mid)">${s.avg !== null ? s.avg + '%' : '—'}</span>
               </div>
               <div class="bar-bg"><div class="bar-fill" style="width:${s.avg !== null ? Math.min(100, Math.max(0, s.avg)) : 0}%"></div></div>
@@ -862,18 +1171,73 @@
       : `<div class="empty-state">${t.empty}</div>`;
   }
 
+  function setLang(l) {
+    lang = l;
+    ['UZ','RU','EN'].forEach(code => {
+      const isA = code.toLowerCase() === l;
+      const b1 = document.getElementById('btn' + code); if (b1) b1.classList.toggle('active', isA);
+      const b2 = document.getElementById('top' + code); if (b2) b2.classList.toggle('active', isA);
+      const b3 = document.getElementById('pBtn' + code); if (b3) b3.classList.toggle('active', isA);
+    });
+    const t = I18N[l];
+    document.getElementById('lblLoginSub').textContent = t.loginSub;
+    document.getElementById('lblLoginUser').textContent = t.loginUser;
+    document.getElementById('lblLoginPass').textContent = t.loginPass;
+    document.getElementById('lblLoginKey').textContent = t.loginKey;
+    document.getElementById('btnLoginSubmit').textContent = t.loginBtn;
+    document.getElementById('btnParentEntry').textContent = t.parentEntry;
+    document.getElementById('btnAskEntry').textContent = t.askEntry;
+    document.getElementById('lblParentTitle').textContent = t.parentTitle;
+    document.getElementById('lblParentSub').textContent = t.parentSub;
+    document.getElementById('lblStep1').textContent = t.step1;
+    document.getElementById('lblStep2').textContent = t.step2;
+    document.getElementById('lblStep3').textContent = t.step3;
+    document.getElementById('lblSubject').textContent = t.subject;
+    document.getElementById('lblClass').textContent = t.class;
+    document.getElementById('lblDate').textContent = t.date;
+    document.getElementById('navJournal').textContent = t.journal;
+    document.getElementById('navRating').textContent = t.rating;
+    document.getElementById('navRules').textContent = t.rules;
+    document.getElementById('lblStatCount').textContent = t.statCount;
+    document.getElementById('lblStatGraded').textContent = t.statGraded;
+    document.getElementById('lblStatAvg').textContent = t.statAvg;
+    document.getElementById('searchInput').placeholder = t.search;
+    document.getElementById('btnAddStudent').textContent = t.addStudent;
+    document.getElementById('btnExport').textContent = t.export;
+    document.getElementById('modalTitle').textContent = t.modalTitle;
+    document.getElementById('newFirstName').placeholder = t.firstName;
+    document.getElementById('newLastName').placeholder = t.lastName;
+    document.getElementById('btnCancel').textContent = t.cancel;
+    document.getElementById('btnSave').textContent = t.save;
+    document.getElementById('rulesContent').innerHTML = t.rulesHtml;
+    if (currentUser) renderAll();
+    else if (!document.getElementById('parentRoot').classList.contains('hidden')) renderParentStudents();
+  }
+
+  function switchTab(tab) {
+    document.getElementById('tabJournal').classList.toggle('active', tab === 'journal');
+    document.getElementById('tabRating').classList.toggle('active', tab === 'rating');
+    document.getElementById('tabRules').classList.toggle('active', tab === 'rules');
+    document.getElementById('viewJournal').classList.toggle('hidden', tab !== 'journal');
+    document.getElementById('viewRating').classList.toggle('hidden', tab !== 'rating');
+    document.getElementById('viewRules').classList.toggle('hidden', tab !== 'rules');
+  }
+
   function exportCSV() {
     const subj = document.getElementById('subjectSelect').value;
     const cls = document.getElementById('classSelect').value;
-    const students = getStudentsRef(subj, cls);
     const datesSet = new Set();
-    students.forEach(s => Object.keys(s.records || {}).forEach(d => datesSet.add(d)));
+    studentsCache.forEach(s => {
+      const g = gradesCache[s.id];
+      if (g && g.records) Object.keys(g.records).forEach(d => datesSet.add(d));
+    });
     const dates = Array.from(datesSet).sort();
     let csv = '\uFEFF' + ['No', 'Ism', 'Familiya', 'Fan', 'Sinf', 'EXAM', 'All Avg %', ...dates.map(d => d + ' Daily%')].join(',') + '\n';
-    students.forEach((s, i) => {
-      const avg = calcAllAvg(s);
-      csv += [i + 1, `"${s.firstName}"`, `"${s.lastName}"`, `"${subj}"`, cls, s.exam ?? '', avg ?? '',
-        ...dates.map(d => calcDaily((s.records || {})[d]) ?? '')].join(',') + '\n';
+    studentsCache.forEach((s, i) => {
+      const g = gradesCache[s.id] || { exam: '', records: {} };
+      const avg = calcAllAvg(g);
+      csv += [i + 1, `"${s.first_name}"`, `"${s.last_name}"`, `"${subj}"`, cls, g.exam ?? '', avg ?? '',
+        ...dates.map(d => calcDaily(g.records[d]) ?? '')].join(',') + '\n';
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
@@ -882,8 +1246,8 @@
 
   try {
     const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-    if (saved && saved.user) {
-      const found = ACCOUNTS.find(a => a.user === saved.user);
+    if (saved && saved.hash) {
+      const found = ACCOUNTS_HASHED.find(a => a.hash === saved.hash);
       if (found) { currentUser = found; initAppForUser(); }
     }
   } catch (e) {}
