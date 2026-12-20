@@ -217,7 +217,8 @@
       margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid var(--border);
     }
     .student-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 11px; }
-    .student-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .student-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .student-text { min-width: 0; flex: 1; }
     .avatar-wrap { position: relative; flex-shrink: 0; }
     .avatar {
       width: 44px; height: 44px; border-radius: 14px;
@@ -234,7 +235,7 @@
       display: flex; align-items: center; justify-content: center; padding: 0;
     }
     .student-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .student-meta { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+    .student-meta { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .icon-del {
       width: 32px; height: 32px; border-radius: 10px; border: none;
       background: #fef2f2; color: #dc2626; cursor: pointer; font-size: 14px; flex-shrink: 0;
@@ -277,6 +278,11 @@
       font-size: 12px; font-weight: 700; background: var(--surface-soft); color: var(--text);
     }
     .score-pill.avg { background: rgba(37, 99, 235, 0.14); color: var(--primary-mid); }
+    .score-pill-badge {
+      flex-shrink: 0; white-space: nowrap; text-align: center;
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
+      background: rgba(37, 99, 235, 0.14); color: var(--primary-mid);
+    }
 
     /* Parent portal teacher/subject cards */
     .p-step-title { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin: 12px 0 8px; letter-spacing: 0.4px; }
@@ -292,7 +298,7 @@
     }
     .p-teacher-row.active { border-color: #1d4ed8; background: rgba(37, 99, 235, 0.08); }
     .grade-badge {
-      display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 800;
+      display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 800; flex-shrink: 0;
     }
     .gb-high { background: var(--green-bg); color: var(--green-t); }
     .gb-mid { background: var(--yellow-bg); color: var(--yellow-t); }
@@ -307,6 +313,9 @@
     .pos-1 { background: linear-gradient(135deg, #fef08a, #facc15); color: #713f12; }
     .pos-2 { background: linear-gradient(135deg, #e2e8f0, #cbd5e1); color: #1e293b; }
     .pos-3 { background: linear-gradient(135deg, #fed7aa, #fb923c); color: #7c2d12; }
+    .rank-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+    .rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-score { flex-shrink: 0; color: var(--primary-mid); }
     .bar-bg { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 6px; }
     .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #1d4ed8); border-radius: 99px; }
 
@@ -436,11 +445,20 @@
       <div class="p-chips" id="pClassChips"></div>
     </div>
 
-    <div class="search-box">
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <button class="btn btn-primary" style="flex:1" id="pTabGrades" onclick="switchParentTab('grades')">📋 Baholar</button>
+      <button class="btn btn-light" style="flex:1" id="pTabRating" onclick="switchParentTab('rating')">🏆 Reyting</button>
+    </div>
+
+    <div class="search-box" id="pSearchWrap">
       <span>🔍</span>
       <input type="text" id="pSearchInput" placeholder="Farzandingiz ism-familiyasini yozing..." oninput="renderParentStudents()" />
     </div>
+
     <div id="parentResults"></div>
+    <div id="parentRatingView" class="hidden">
+      <div class="card" id="parentRatingList"></div>
+    </div>
 
     <button class="ask-entry-btn" onclick="openAskModal()" style="margin-top:6px">
       💬 <span id="lblAskAdmin2">Administratsiyaga savollar</span>
@@ -636,6 +654,7 @@
       empty: "Bu sinfda hali o'quvchilar yo'q.", confirmDel: "O'quvchini o'chirmoqchimisiz?",
       parentTitle: "Ota-onalar portali", parentSub: "Fan → Ustoz → Sinf",
       step1: "1. Fanni tanlang", step2: "2. O'qituvchini tanlang", step3: "3. Sinfni tanlang",
+      pGradesTab: "📋 Baholar", pRatingTab: "🏆 Reyting",
       rulesHtml: `
         <h3 style="margin:0 0 10px;font-size:16px">Davomat koeffitsiyentlari</h3>
         <div class="rule-item"><span>O'z vaqtida keldi (+10%)</span><span class="rule-badge" style="background:#dcfce7;color:#15803d">1</span></div>
@@ -661,6 +680,7 @@
       empty: "В этом классе пока нет учеников.", confirmDel: "Удалить ученика?",
       parentTitle: "Портал родителей", parentSub: "Предмет → Учитель → Класс",
       step1: "1. Выберите предмет", step2: "2. Выберите учителя", step3: "3. Выберите класс",
+      pGradesTab: "📋 Оценки", pRatingTab: "🏆 Рейтинг",
       rulesHtml: `
         <h3 style="margin:0 0 10px;font-size:16px">Коэффициенты посещаемости</h3>
         <div class="rule-item"><span>Пришёл вовремя (+10%)</span><span class="rule-badge" style="background:#dcfce7;color:#15803d">1</span></div>
@@ -686,6 +706,7 @@
       empty: "No students in this class yet.", confirmDel: "Delete this student?",
       parentTitle: "Parents Portal", parentSub: "Subject → Teacher → Class",
       step1: "1. Choose subject", step2: "2. Choose teacher", step3: "3. Choose class",
+      pGradesTab: "📋 Grades", pRatingTab: "🏆 Ranking",
       rulesHtml: `
         <h3 style="margin:0 0 10px;font-size:16px">Attendance Multipliers</h3>
         <div class="rule-item"><span>On time (+10%)</span><span class="rule-badge" style="background:#dcfce7;color:#15803d">1</span></div>
@@ -820,6 +841,17 @@
     document.getElementById('loginScreen').classList.remove('hidden');
   }
 
+  function switchParentTab(tab) {
+    const isGrades = tab === 'grades';
+    document.getElementById('parentResults').classList.toggle('hidden', !isGrades);
+    document.getElementById('parentRatingView').classList.toggle('hidden', isGrades);
+    document.getElementById('pSearchWrap').classList.toggle('hidden', !isGrades);
+    document.getElementById('pTabGrades').className = isGrades ? 'btn btn-primary' : 'btn btn-light';
+    document.getElementById('pTabRating').className = !isGrades ? 'btn btn-primary' : 'btn btn-light';
+    document.getElementById('pTabGrades').style.flex = '1';
+    document.getElementById('pTabRating').style.flex = '1';
+  }
+
   function renderParentSelectors() {
     const groups = [...new Set(subjectsData.map(s => s.subject_group))];
     document.getElementById('pSubjectGroups').innerHTML = groups.map(g =>
@@ -833,7 +865,7 @@
     document.getElementById('pTeachersList').innerHTML = teachers.map(t => `
       <div class="p-teacher-row ${t.name===pSelectedSubject?'active':''}" onclick="selectParentTeacher('${t.name.replace(/'/g, "\\'")}')">
         ${renderAvatarHtml(t.avatar_url, t.teacher_name, '', null, null)}
-        <div>
+        <div class="student-text">
           <div style="font-weight:700;font-size:14px">${t.teacher_name}</div>
           <div style="font-size:11px;color:var(--muted)">${t.name}</div>
         </div>
@@ -863,40 +895,60 @@
     const box = document.getElementById('parentResults');
     if (!filtered.length) {
       box.innerHTML = `<div class="card empty-state">${t.empty}</div>`;
-      return;
-    }
-    box.innerHTML = filtered.map(st => {
-      const g = gradesCache[st.id] || { exam: '', records: {} };
-      const avg = calcAllAvg(g);
-      const dates = Object.keys(g.records || {}).sort().reverse().slice(0, 5);
-      const rows = dates.length
-        ? dates.map(d => {
-            const r = g.records[d];
-            const dl = calcDaily(r);
-            const clsBadge = dl === null ? '' : (dl >= 80 ? 'gb-high' : (dl >= 60 ? 'gb-mid' : 'gb-low'));
-            return `<div class="rule-item"><span>${d} (CW: ${r.cw || '—'}, HW: ${r.hw || '—'}, B: ${r.bonus || 0})</span><span class="grade-badge ${clsBadge}">${dl !== null ? dl + '%' : '—'}</span></div>`;
-          }).join('')
-        : `<div style="font-size:12px;color:var(--muted);padding:6px 0">Hali kunlik baholar kiritilmagan.</div>`;
-      return `
-        <div class="card">
-          <div class="student-head">
-            <div class="student-info">
-              ${renderAvatarHtml(st.avatar_url, st.first_name, st.last_name, null, null)}
-              <div>
-                <div class="student-name">${st.first_name} ${st.last_name}</div>
-                <div class="student-meta">${pSelectedSubject} · ${pSelectedClass}</div>
+    } else {
+      box.innerHTML = filtered.map(st => {
+        const g = gradesCache[st.id] || { exam: '', records: {} };
+        const avg = calcAllAvg(g);
+        const dates = Object.keys(g.records || {}).sort().reverse().slice(0, 5);
+        const rows = dates.length
+          ? dates.map(d => {
+              const r = g.records[d];
+              const dl = calcDaily(r);
+              const clsBadge = dl === null ? '' : (dl >= 80 ? 'gb-high' : (dl >= 60 ? 'gb-mid' : 'gb-low'));
+              return `<div class="rule-item"><span>${d} (CW: ${r.cw || '—'}, HW: ${r.hw || '—'}, B: ${r.bonus || 0})</span><span class="grade-badge ${clsBadge}">${dl !== null ? dl + '%' : '—'}</span></div>`;
+            }).join('')
+          : `<div style="font-size:12px;color:var(--muted);padding:6px 0">Hali kunlik baholar kiritilmagan.</div>`;
+        return `
+          <div class="card">
+            <div class="student-head">
+              <div class="student-info">
+                ${renderAvatarHtml(st.avatar_url, st.first_name, st.last_name, null, null)}
+                <div class="student-text">
+                  <div class="student-name">${st.first_name} ${st.last_name}</div>
+                  <div class="student-meta">${pSelectedSubject} · ${pSelectedClass}</div>
+                </div>
               </div>
+              <div class="score-pill-badge">${avg !== null ? avg + '%' : '—'}</div>
             </div>
-            <div class="score-pill avg" style="flex:0 0 auto;padding:6px 12px">${avg !== null ? avg + '%' : '—'}</div>
-          </div>
-          <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px">${t.lastGrades}</div>
-          ${rows}
-          <div class="card-footer">
-            <div class="score-pill">Exam: <b>${g.exam || '—'}</b></div>
-            <div class="score-pill avg">${t.allAvg}: <b>${avg !== null ? avg + '%' : '—'}</b></div>
-          </div>
-        </div>`;
-    }).join('');
+            <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px">${t.lastGrades}</div>
+            ${rows}
+            <div class="card-footer">
+              <div class="score-pill">Exam: <b>${g.exam || '—'}</b></div>
+              <div class="score-pill avg">${t.allAvg}: <b>${avg !== null ? avg + '%' : '—'}</b></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    const pRated = studentsCache
+      .map(s => ({ ...s, avg: calcAllAvg(gradesCache[s.id]) }))
+      .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+    const pRatingEl = document.getElementById('parentRatingList');
+    if (pRatingEl) {
+      pRatingEl.innerHTML = pRated.length
+        ? pRated.map((s, i) => `
+            <div class="rank-row">
+              <div class="rank-pos ${i===0?'pos-1':i===1?'pos-2':i===2?'pos-3':''}">${i + 1}</div>
+              <div style="flex:1;min-width:0">
+                <div class="rank-head">
+                  <span class="rank-name">${s.first_name} ${s.last_name}</span>
+                  <span class="rank-score">${s.avg !== null ? s.avg + '%' : '—'}</span>
+                </div>
+                <div class="bar-bg"><div class="bar-fill" style="width:${s.avg !== null ? Math.min(100, Math.max(0, s.avg)) : 0}%"></div></div>
+              </div>
+            </div>`).join('')
+        : `<div class="empty-state">${t.empty}</div>`;
+    }
   }
 
   // ===== AVATAR UPLOAD (ADMIN ONLY -> SUPABASE STORAGE) =====
@@ -946,9 +998,9 @@
   function renderAdminSubjectsList() {
     document.getElementById('adminSubjectsList').innerHTML = subjectsData.map(s => `
       <div class="rule-item">
-        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
           ${renderAvatarHtml(s.avatar_url, s.teacher_name, '', 'subject', s.id)}
-          <div style="min-width:0">
+          <div class="student-text">
             <div style="font-weight:700;font-size:13px">${s.name}</div>
             <div style="font-size:11px;color:var(--muted)">${s.subject_group}</div>
           </div>
@@ -1125,7 +1177,7 @@
           <div class="student-head">
             <div class="student-info">
               ${renderAvatarHtml(st.avatar_url, st.first_name, st.last_name, 'student', st.id)}
-              <div style="min-width:0">
+              <div class="student-text">
                 <div class="student-name">${idx + 1}. ${st.first_name} ${st.last_name}</div>
                 <div class="student-meta">${subj} · ${cls}</div>
               </div>
@@ -1161,9 +1213,9 @@
           <div class="rank-row">
             <div class="rank-pos ${i===0?'pos-1':i===1?'pos-2':i===2?'pos-3':''}">${i + 1}</div>
             <div style="flex:1;min-width:0">
-              <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px">
-                <span>${s.first_name} ${s.last_name}</span>
-                <span style="color:var(--primary-mid)">${s.avg !== null ? s.avg + '%' : '—'}</span>
+              <div class="rank-head">
+                <span class="rank-name">${s.first_name} ${s.last_name}</span>
+                <span class="rank-score">${s.avg !== null ? s.avg + '%' : '—'}</span>
               </div>
               <div class="bar-bg"><div class="bar-fill" style="width:${s.avg !== null ? Math.min(100, Math.max(0, s.avg)) : 0}%"></div></div>
             </div>
@@ -1192,6 +1244,8 @@
     document.getElementById('lblStep1').textContent = t.step1;
     document.getElementById('lblStep2').textContent = t.step2;
     document.getElementById('lblStep3').textContent = t.step3;
+    document.getElementById('pTabGrades').textContent = t.pGradesTab;
+    document.getElementById('pTabRating').textContent = t.pRatingTab;
     document.getElementById('lblSubject').textContent = t.subject;
     document.getElementById('lblClass').textContent = t.class;
     document.getElementById('lblDate').textContent = t.date;
